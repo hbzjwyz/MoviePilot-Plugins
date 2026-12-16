@@ -405,7 +405,21 @@ class RssDownloadSkip(_PluginBase):
                                         },
                                     }
                                 ],
-                            }
+                            },
+                            {
+                                "component": "VCol",
+                                "props": {"cols": 12, "md": 6},
+                                "content": [
+                                    {
+                                        "component": "VTextField",
+                                        "props": {
+                                            "model": "category",
+                                            "label": "下载器分类",
+                                            "placeholder": "如：电视剧、电影，留空自动",
+                                        },
+                                    }
+                                ],
+                            },
                         ],
                     },
                 ],
@@ -425,6 +439,7 @@ class RssDownloadSkip(_PluginBase):
             "save_path": "",
             "size_range": "",
             "skip_recognize": False,
+            "category": "",
         }
 
     def get_page(self) -> List[dict]:
