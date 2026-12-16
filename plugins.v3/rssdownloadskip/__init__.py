@@ -684,7 +684,7 @@ class RssDownloadSkip(_PluginBase):
                                 tmdb_id=None,
                                 imdb_id=None,
                                 overview=description or "",
-                                votes=None,
+                                vote_count=None,
                                 vote_average=None,
                             )
                         else:
