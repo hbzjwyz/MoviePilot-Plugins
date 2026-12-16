@@ -31,9 +31,9 @@ class RssDownloadSkip(_PluginBase):
     # 插件版本
     plugin_version = "1.2.0"
     # 插件作者
-    plugin_author = "baranwang"
+    plugin_author = "hbzjwyz"
     # 作者主页
-    author_url = "https://github.com/baranwang"
+    author_url = "https://github.com/hbzjwyz"
     # 插件配置项ID前缀
     plugin_config_prefix = "rssdownload_skip_"
     # 加载顺序

@@ -1,14 +1,14 @@
 {
   "RssDownloadSkip": {
-    "name": "RssDownloadSkip",
+    "name": "RSS 订阅",
     "description": "定时刷新 RSS 报文，匹配规则后直接下载，不检查媒体库是否已存在。支持跳过识别失败。",
     "version": "1.2.0",
-    "entry": "dist/index.html",
-    "author": "baranwang",
+    "author": "hbzjwyz",
     "icon": "rss.png",
-    "tags": [
+    "labels": [
       "工具",
       "下载"
-    ]
+    ],
+    "level": 1
   }
 }
