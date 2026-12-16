@@ -29,7 +29,7 @@ class RssDownloadSkip(_PluginBase):
     # 插件图标
     plugin_icon = "rss.png"
     # 插件版本
-    plugin_version = "1.3.0"
+    plugin_version = "1.4.0"
     # 插件作者
     plugin_author = "hbzjwyz"
     # 作者主页
@@ -61,6 +61,7 @@ class RssDownloadSkip(_PluginBase):
     _clear_downloaded: bool = False
     _clear_downloaded_flag: bool = False
     _skip_recognize: bool = False
+    _category: str = ""
 
     def init_plugin(self, config: dict = None):
         # 停止现有任务
@@ -83,6 +84,7 @@ class RssDownloadSkip(_PluginBase):
             self._save_path = config.get("save_path")
             self._size_range = config.get("size_range")
             self._skip_recognize = config.get("skip_recognize", False)
+            self._category = config.get("category", "")
 
         if self._onlyonce:
             self._scheduler = BackgroundScheduler(timezone=settings.TZ)
@@ -665,7 +667,6 @@ class RssDownloadSkip(_PluginBase):
                                 type=None,
                                 year=None,
                                 tmdb_id=None,
-                                db_id=None,
                                 imdb_id=None,
                                 overview=description or "",
                                 votes=None,
@@ -704,6 +705,7 @@ class RssDownloadSkip(_PluginBase):
                         ),
                         save_path=self._save_path,
                         username="RSS 直接下载",
+                        label=self._category if self._category else None,
                     )
                     if not result:
                         logger.error(f"{title} 下载失败")
