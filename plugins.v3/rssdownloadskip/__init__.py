@@ -29,7 +29,7 @@ class RssDownloadSkip(_PluginBase):
     # 插件图标
     plugin_icon = "rss.png"
     # 插件版本
-    plugin_version = "1.6.0"
+    plugin_version = "1.7.0"
     # 插件作者
     plugin_author = "hbzjwyz"
     # 作者主页
@@ -85,6 +85,24 @@ class RssDownloadSkip(_PluginBase):
             self._size_range = config.get("size_range")
             self._skip_recognize = config.get("skip_recognize", False)
             self._category = config.get("category", "")
+
+        # [RSS下载] 初始化配置快照，用于排查分类未生效问题
+        logger.info(
+            f"[RSS下载] 插件初始化完成 | enabled={self._enabled} | "
+            f"category={'<空>' if not self._category else self._category!r} | "
+            f"save_path={'<空>' if not self._save_path else self._save_path!r} | "
+            f"skip_recognize={self._skip_recognize} | proxy={self._proxy}"
+        )
+        if self._category:
+            logger.info(
+                f"[RSS下载] 分类提示: 已配置下载器分类={self._category!r}, "
+                f"请确认 qBittorrent 已开启「自动种子管理」，否则分类会被静默丢弃"
+            )
+        else:
+            logger.info(
+                f"[RSS下载] 分类提示: 未配置下载器分类, 将使用 save_path 直接存放, "
+                f"qBittorrent 不会自动按分类建目录"
+            )
 
         if self._onlyonce:
             self._scheduler = BackgroundScheduler(timezone=settings.TZ)
@@ -604,6 +622,11 @@ class RssDownloadSkip(_PluginBase):
         """
         if not self._address:
             return
+        # [RSS下载] 每次执行打印分类配置状态，方便对照
+        logger.info(
+            f"[RSS下载] check() 启动 | category={'<空>' if not self._category else self._category!r} | "
+            f"save_path={'<空>' if not self._save_path else self._save_path!r}"
+        )
         # 读取历史记录
         if self._clearflag:
             history = []
@@ -711,9 +734,61 @@ class RssDownloadSkip(_PluginBase):
                         if not result:
                             logger.info(f"{title} {description} 不匹配过滤规则")
                             continue
-                    # 配置了下载器分类时，添加前写入分类，由下载器自动管理按分类路径存放
+
+                    # [RSS下载] 条目处理日志 —— 进入下载链前的完整状态
+                    logger.info(
+                        f"[RSS下载] 准备下载 | title={title!r} | "
+                        f"enclosure={torrentinfo.enclosure[:60]}... | "
+                        f"mediainfo.category={'<未设置>' if not getattr(mediainfo, 'category', None) else mediainfo.category!r} | "
+                        f"配置的 _category={'<空>' if not self._category else self._category!r}"
+                    )
+
+                    # [RSS下载] 分类写入验证
+                    before_category = getattr(mediainfo, 'category', None)
                     if self._category:
                         mediainfo.set_category(self._category)
+                        after_category = getattr(mediainfo, 'category', None)
+                        logger.info(
+                            f"[RSS下载] set_category() 写入 | "
+                            f"before={'<未设置>' if not before_category else before_category!r} | "
+                            f"after={'<未设置>' if not after_category else after_category!r} | "
+                            f"期望={self._category!r} | "
+                            f"{'OK' if after_category == self._category else '⚠ 写入异常！'}"
+                        )
+                    else:
+                        logger.info(
+                            f"[RSS下载] 跳过 set_category() | 未配置下载器分类 | "
+                            f"mediainfo.category={'<未设置>' if not before_category else before_category!r}"
+                        )
+
+                    # [RSS下载] 下载链调用前最终值快照
+                    final_category = getattr(mediainfo, 'category', None)
+                    logger.info(
+                        f"[RSS下载] download_single 调用前 | "
+                        f"Context.media_info.category={'<未设置>' if not final_category else final_category!r} | "
+                        f"save_path={'<空>' if not self._save_path else self._save_path!r} | "
+                        f"site={getattr(torrentinfo, 'site_name', None) or '<未知>'} | "
+                        f"size={size or 0}"
+                    )
+
+                    # [RSS下载] 关键提示：qB 自动种子管理开关
+                    if final_category and not self._save_path:
+                        logger.info(
+                            f"[RSS下载] ➜ 本次下载走【分类 + qB AutoTMM】路径，qB 会按分类自动建目录"
+                        )
+                    elif final_category and self._save_path:
+                        logger.info(
+                            f"[RSS下载] ➜ 同时传了 category 和 save_path，AutoTMM 开启时 qB 会忽略 save_path"
+                        )
+                    elif not final_category and self._save_path:
+                        logger.info(
+                            f"[RSS下载] ➜ 本次下载走【save_path 直存】路径，qB 分类为空"
+                        )
+                    else:
+                        logger.warning(
+                            f"[RSS下载] ⚠ category 和 save_path 都为空，下载位置取决于 qB 默认配置！"
+                        )
+
                     # 直接下载，不检查媒体库是否已存在
                     result = downloadchain.download_single(
                         context=Context(
@@ -725,8 +800,21 @@ class RssDownloadSkip(_PluginBase):
                         username="RSS 直接下载",
                     )
                     if not result:
-                        logger.error(f"{title} 下载失败")
+                        logger.error(f"[RSS下载] {title} 下载失败")
                         continue
+
+                    # [RSS下载] 下载成功日志（download_single 返回 hash_string 时）
+                    logger.info(
+                        f"[RSS下载] 下载请求已提交 | title={title!r} | "
+                        f"result={result!r} | "
+                        f"最终 category={'<未设置>' if not final_category else final_category!r}"
+                    )
+                    if final_category:
+                        logger.info(
+                            f"[RSS下载] 请去 qBittorrent 验证：该任务的「分类」列是否为 {final_category!r}、"
+                            f"「自动种子管理」是否开启；若分类为「未分类」，说明 qB 端 AutoTMM 未开"
+                        )
+
                     # 记录已下载（去重用）
                     downloaded.add(enclosure)
                     # 存储历史记录
