@@ -29,7 +29,7 @@ class RssDownloadSkip(_PluginBase):
     # 插件图标
     plugin_icon = "rss.png"
     # 插件版本
-    plugin_version = "1.5.0"
+    plugin_version = "1.6.0"
     # 插件作者
     plugin_author = "hbzjwyz"
     # 作者主页
@@ -622,7 +622,7 @@ class RssDownloadSkip(_PluginBase):
             logger.info(f"开始刷新 RSS：{url} ...")
             results = RssHelper().parse(url, proxy=self._proxy, ua=settings.USER_AGENT)
             if not results:
-                logger.error(f"未获取到 RSS 数据：{url}")
+                logger.warning(f"未获取到 RSS 数据：{url}")
                 continue
             # 过滤规则
             filter_groups = self.systemconfig.get(
@@ -711,6 +711,9 @@ class RssDownloadSkip(_PluginBase):
                         if not result:
                             logger.info(f"{title} {description} 不匹配过滤规则")
                             continue
+                    # 配置了下载器分类时，添加前写入分类，由下载器自动管理按分类路径存放
+                    if self._category:
+                        mediainfo.set_category(self._category)
                     # 直接下载，不检查媒体库是否已存在
                     result = downloadchain.download_single(
                         context=Context(
@@ -720,7 +723,6 @@ class RssDownloadSkip(_PluginBase):
                         ),
                         save_path=self._save_path,
                         username="RSS 直接下载",
-                        label=self._category if self._category else None,
                     )
                     if not result:
                         logger.error(f"{title} 下载失败")
